@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <title>Chatbot Sederhana dengan Groq</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#ec4899', // pink utama
+                        secondary: '#f472b6' // pink muda
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Background dengan gambar komputer */
+        body {
+            background: url('https://cdn25.metrotvnews.com/dynamic/content/2025/05/18/KYVC406O/a_682957b2d4e89.jpeg?w=720') no-repeat center center fixed;
+            background-size: cover;
+        }
+        /* Efek overlay agar teks tetap terbaca */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(255, 192, 203, 0.3); /* Pink transparan */
+            backdrop-filter: blur(4px);
+            z-index: -1;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex justify-center items-center p-2 sm:p-4 transition-colors duration-500">
+
+    <!-- Overlay untuk efek buram -->
+    <div class="overlay"></div>
+
+    <div class="w-full max-w-full sm:max-w-lg bg-white/90 dark:bg-gray-800/90 rounded-2xl shadow-2xl overflow-hidden transform hover:scale-[1.01] transition-all duration-300 backdrop-blur-md">
+        <!-- Header -->
+        <div class="flex justify-between items-center px-4 sm:px-6 py-3 sm:py-4 bg-gradient-to-r from-primary to-secondary text-white">
+            <h1 class="text-lg sm:text-xl font-bold">💬 MAI REI AKU</h1>
+            <button id="theme-toggle" class="px-2 sm:px-3 py-1 bg-white/20 rounded-lg text-xs sm:text-sm backdrop-blur-md hover:bg-white/30 transition">
+                🌙
+            </button>
+        </div>
+
+        <!-- Chat box -->
+        <div id="chat-box" class="h-[60vh] sm:h-[500px] p-3 sm:p-4 overflow-y-auto space-y-3 bg-pink-50/80 dark:bg-gray-900/70 backdrop-blur-sm rounded-b-lg">
+        </div>
+
+        <!-- Input -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 p-3 sm:p-4 bg-pink-100/80 dark:bg-gray-800/80 border-t border-gray-200 dark:border-gray-700">
+            <input id="user-input" type="text" placeholder="Rei apa ite?..."
+                class="flex-1 px-3 sm:px-4 py-2 rounded-lg border border-pink-300 dark:border-pink-600 bg-white/80 dark:bg-gray-700/80 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary text-sm sm:text-base" />
+            <button id="send-btn" class="px-4 sm:px-5 py-2 bg-gradient-to-r from-primary to-secondary text-white rounded-lg shadow-lg transform hover:scale-105 transition text-sm sm:text-base">
+                Kirim
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Theme Toggle
+        const themeToggle = document.getElementById('theme-toggle');
+        themeToggle.addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+            themeToggle.textContent = document.documentElement.classList.contains('dark') ? '🌞' : '🌙';
+        });
+
+        const chatBox = document.getElementById('chat-box');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+
+        sendBtn.addEventListener('click', sendMessage);
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        function sendMessage() {
+            const message = userInput.value.trim();
+            if (!message) return;
+
+            appendMessage('user', message);
+            userInput.value = '';
+
+            fetch('/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: message })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    appendMessage('bot', 'Error: ' + data.error);
+                } else {
+                    appendMessage('bot', data.response);
+                }
+            })
+            .catch(error => {
+                appendMessage('bot', 'Error: ' + error);
+            });
+        }
+
+        function appendMessage(sender, text) {
+            const div = document.createElement('div');
+            div.className = sender === 'user'
+                ? 'self-end max-w-[85%] p-2 sm:p-3 rounded-lg bg-gradient-to-r from-pink-500 to-pink-400 text-white shadow-lg text-sm sm:text-base'
+                : 'self-start max-w-[85%] p-2 sm:p-3 rounded-lg bg-gradient-to-r from-pink-100 to-pink-200 dark:from-pink-700 dark:to-pink-600 text-gray-900 dark:text-gray-100 shadow-lg text-sm sm:text-base';
+            div.textContent = text;
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'flex ' + (sender === 'user' ? 'justify-end' : 'justify-start');
+            wrapper.appendChild(div);
+
+            chatBox.appendChild(wrapper);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+    </script>
+</body>
+</html>
